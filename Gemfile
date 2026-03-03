@@ -16,7 +16,7 @@ gem "sidekiq", "~> 8.0"
 gem "sidekiq-cron"
 
 # GitHub API
-gem "octokit", "~> 7.0"
+gem "octokit", "~> 10.0"
 gem "faraday-retry"
 
 # Real-time
