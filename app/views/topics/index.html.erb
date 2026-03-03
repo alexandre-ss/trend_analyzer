@@ -1,0 +1,75 @@
+<% content_for :title, "Topics — GitHub Trends" %>
+
+<div class="page-header">
+  <h1 class="page-title"><span class="accent">◇</span> Topics</h1>
+  <%= render "shared/period_tabs" %>
+</div>
+
+<% if @snapshot.nil? || @topic_trends.empty? %>
+  <div class="empty-state">
+    <div class="empty-icon">◇</div>
+    <div class="empty-title">No topic data</div>
+    <div class="empty-desc">Fetch a snapshot first.</div>
+  </div>
+<% else %>
+
+  <!-- Topic cloud -->
+  <div class="panel" style="margin-bottom: 20px;">
+    <div class="panel-header">
+      <div class="panel-title">Topic Cloud</div>
+      <div class="panel-meta"><%= @topic_trends.count %> topics · min 3 repos</div>
+    </div>
+    <div class="panel-body">
+      <div class="topics-grid">
+        <% @topic_trends.each do |t| %>
+          <% size = 11 + ((t.repo_count / @max_count) * 8).round %>
+          <%= link_to repositories_path(topic: t.name, period: selected_period), class: "topic-chip",
+                style: "font-size: #{size}px;" do %>
+            <%= t.name %>
+            <span class="topic-count"><%= t.repo_count %></span>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+  </div>
+
+  <!-- Topic table -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">Ranked Topics</div>
+    </div>
+    <table class="repos-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Topic</th>
+          <th>Repos</th>
+          <th>Total Stars</th>
+          <th>Bar</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @topic_trends.each_with_index do |t, i| %>
+          <tr>
+            <td class="repo-rank"><%= "%02d" % (i + 1) %></td>
+            <td>
+              <%= link_to t.name, repositories_path(topic: t.name, period: selected_period),
+                    style: "color: var(--accent-blue); text-decoration: none; font-family: 'Space Mono', monospace; font-size: 13px;" %>
+            </td>
+            <td><span class="mono-stat"><%= t.repo_count %></span></td>
+            <td><span class="mono-stat">⭐ <%= number_to_human(t.total_stars, precision: 2) %></span></td>
+            <td style="width: 180px;">
+              <div class="lang-bar-track">
+                <div class="lang-bar-fill"
+                     style="width: <%= @max_count > 0 ? (t.repo_count / @max_count * 100).round : 0 %>%;
+                            background: var(--accent-blue); opacity: 0.7;">
+                </div>
+              </div>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+
+<% end %>

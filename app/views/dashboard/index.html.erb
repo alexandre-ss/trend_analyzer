@@ -1,0 +1,190 @@
+<% content_for :title, "Overview — GitHub Trends" %>
+
+<div class="page-header">
+  <h1 class="page-title">Repository <span class="accent">Trends</span></h1>
+  <%= render "shared/period_tabs" %>
+</div>
+
+<% if @snapshot.nil? %>
+  <div class="empty-state">
+    <div class="empty-icon">◈</div>
+    <div class="empty-title">No data yet</div>
+    <div class="empty-desc">Trigger the first snapshot to start tracking GitHub trends.</div>
+    <%= button_to "↻ Fetch Snapshot Now", admin_fetch_snapshot_path,
+          method: :post,
+          params: { period: selected_period },
+          class: "btn-primary" %>
+  </div>
+<% else %>
+
+  <!-- STAT CARDS -->
+  <div class="stats-grid">
+
+    <div class="stat-card" style="--card-accent: var(--accent-green);">
+      <div class="stat-label">
+        ⊕ commits this week
+        <span class="live-badge"><span class="live-dot"></span>live</span>
+      </div>
+      <div class="stat-value" style="color: var(--accent-green);"
+           data-controller="commit-counter"
+           data-commit-counter-initial-value="<%= @total_commits %>">
+        <%= number_with_delimiter(@total_commits) %>
+      </div>
+      <div class="stat-delta delta-flat">top 10 repos</div>
+    </div>
+
+    <div class="stat-card" style="--card-accent: var(--accent-yellow);">
+      <div class="stat-label">⭐ total stars (top 100)</div>
+      <div class="stat-value"><%= number_to_human(@total_stars, precision: 2) %></div>
+      <div class="stat-delta delta-flat">snapshot #<%= @snapshot.id %></div>
+    </div>
+
+    <div class="stat-card" style="--card-accent: var(--accent-blue);">
+      <div class="stat-label">◑ repos tracked</div>
+      <div class="stat-value"><%= @snapshot.repositories.count %></div>
+      <div class="stat-delta delta-flat"><%= selected_period %> · <%= @snapshot.captured_at.strftime("%b %d") %></div>
+    </div>
+
+    <div class="stat-card" style="--card-accent: var(--accent-purple);">
+      <div class="stat-label">◎ languages</div>
+      <div class="stat-value"><%= @language_stats.count %></div>
+      <div class="stat-delta delta-up">▲ in top 100</div>
+    </div>
+
+  </div>
+
+  <!-- LANGUAGES + TOPICS -->
+  <div class="two-col">
+
+    <!-- Languages -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">◎ Top Languages</div>
+        <div class="panel-meta"><%= link_to "view all →", languages_path(period: selected_period), style: "color: var(--accent-blue); text-decoration: none;" %></div>
+      </div>
+      <div class="panel-body">
+        <div class="lang-list">
+          <% max = @language_stats.first&.repo_count.to_f %>
+          <% @language_stats.each do |ls| %>
+            <div class="lang-item">
+              <div class="lang-meta">
+                <div class="lang-name">
+                  <div class="lang-dot" style="background: <%= Repository::LANGUAGE_COLORS[ls.name] || '#8B949E' %>"></div>
+                  <%= ls.name %>
+                </div>
+                <div class="lang-stats"><%= ls.repo_count %> repos · <%= number_to_human(ls.total_stars, precision: 2) %> ⭐</div>
+              </div>
+              <div class="lang-bar-track">
+                <div class="lang-bar-fill"
+                     style="width: <%= max > 0 ? (ls.repo_count / max * 100).round : 0 %>%;
+                            background: <%= Repository::LANGUAGE_COLORS[ls.name] || '#8B949E' %>;
+                            opacity: 0.75;">
+                </div>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    </div>
+
+    <!-- Topics -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">◇ Trending Topics</div>
+        <div class="panel-meta"><%= link_to "view all →", topics_path(period: selected_period), style: "color: var(--accent-blue); text-decoration: none;" %></div>
+      </div>
+      <div class="panel-body">
+        <div class="topics-grid">
+          <% @topic_trends.each do |t| %>
+            <%= link_to repositories_path(topic: t.name, period: selected_period), class: "topic-chip" do %>
+              <%= t.name %>
+              <span class="topic-count"><%= t.repo_count %></span>
+            <% end %>
+          <% end %>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- TOP REPOS TABLE -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">⊞ Top Repositories</div>
+      <div class="panel-meta"><%= link_to "view all →", repositories_path(period: selected_period), style: "color: var(--accent-blue); text-decoration: none;" %></div>
+    </div>
+    <table class="repos-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Repository</th>
+          <th>Description</th>
+          <th>⭐ Stars</th>
+          <th>🍴 Forks</th>
+          <th>Language</th>
+          <th>Topics</th>
+          <th>Commits/wk</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @top_repos.each_with_index do |repo, i| %>
+          <tr>
+            <td class="repo-rank"><%= "%02d" % (i + 1) %></td>
+            <td>
+              <%= link_to repo.full_name, repository_path(repo), class: "repo-link" %>
+            </td>
+            <td><div class="repo-desc"><%= repo.description %></div></td>
+            <td><span class="mono-stat">⭐ <%= number_with_delimiter(repo.stars_count) %></span></td>
+            <td><span class="mono-stat">🍴 <%= number_with_delimiter(repo.forks_count) %></span></td>
+            <td>
+              <% if repo.primary_language %>
+                <span class="lang-badge"
+                      style="background: <%= Repository::LANGUAGE_COLORS[repo.primary_language] || '#8B949E' %>22;
+                             color: <%= Repository::LANGUAGE_COLORS[repo.primary_language] || '#8B949E' %>">
+                  <%= repo.primary_language %>
+                </span>
+              <% end %>
+            </td>
+            <td>
+              <% repo.topics.first(3).each do |topic| %>
+                <%= link_to topic, repositories_path(topic: topic, period: selected_period), class: "topic-tag" %>
+              <% end %>
+            </td>
+            <td>
+              <div class="sparkline">
+                <% sparkline = repo.weekly_commits_sparkline %>
+                <% max_s = sparkline.max.to_f %>
+                <% sparkline.each do |count| %>
+                  <% pct = max_s > 0 ? (count / max_s * 100).round : 5 %>
+                  <div class="spark-bar" style="height: <%= [pct, 5].max %>%"></div>
+                <% end %>
+              </div>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+
+<% end %>
+
+<% content_for :scripts do %>
+<script>
+  // Live commit counter via ActionCable
+  const counterEl = document.querySelector('[data-controller="commit-counter"]');
+  if (counterEl) {
+    let total = parseInt(counterEl.dataset.commitCounterInitialValue || "0");
+
+    const consumer = ActionCable.createConsumer();
+    consumer.subscriptions.create("CommitCounterChannel", {
+      received(data) {
+        total += data.count || 0;
+        counterEl.textContent = total.toLocaleString("en-US");
+        counterEl.style.transition = "color 0.2s";
+        counterEl.style.color = "#ffffff";
+        setTimeout(() => { counterEl.style.color = "#00FF9C"; }, 300);
+      }
+    });
+  }
+</script>
+<% end %>

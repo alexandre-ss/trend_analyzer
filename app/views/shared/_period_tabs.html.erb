@@ -1,0 +1,6 @@
+<%# _period_tabs.html.erb — shared period selector %>
+<div class="period-tabs">
+  <% TrendSnapshot::PERIODS.each do |p| %>
+    <%= link_to p, url_for(period: p), class: "period-tab #{selected_period == p ? 'active' : ''}" %>
+  <% end %>
+</div>

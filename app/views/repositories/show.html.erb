@@ -1,0 +1,104 @@
+<% content_for :title, "#{@repository.full_name} — GitHub Trends" %>
+
+<div class="page-header">
+  <h1 class="page-title">
+    <span style="color: var(--text-secondary); font-size: 14px;"><%= @repository.owner %> /</span>
+    <span class="accent"><%= @repository.name %></span>
+  </h1>
+  <%= link_to "← back", repositories_path, style: "font-size: 12px; font-family: 'Space Mono', monospace; color: var(--text-secondary); text-decoration: none;" %>
+</div>
+
+<div class="stats-grid" style="grid-template-columns: repeat(3, 1fr);">
+  <div class="stat-card" style="--card-accent: var(--accent-yellow);">
+    <div class="stat-label">⭐ Stars</div>
+    <div class="stat-value"><%= number_with_delimiter(@repository.stars_count) %></div>
+  </div>
+  <div class="stat-card" style="--card-accent: var(--accent-blue);">
+    <div class="stat-label">🍴 Forks</div>
+    <div class="stat-value"><%= number_with_delimiter(@repository.forks_count) %></div>
+  </div>
+  <div class="stat-card" style="--card-accent: var(--accent-orange);">
+    <div class="stat-label">⚠ Open Issues</div>
+    <div class="stat-value"><%= number_with_delimiter(@repository.open_issues_count) %></div>
+  </div>
+</div>
+
+<div class="two-col">
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">ℹ Info</div>
+    </div>
+    <div class="panel-body">
+      <table style="width: 100%; font-size: 13px; border-collapse: collapse;">
+        <% [
+            ["Full name",   @repository.full_name],
+            ["Language",    @repository.primary_language || "—"],
+            ["Homepage",    @repository.homepage],
+            ["Last push",   @repository.pushed_at&.strftime("%Y-%m-%d %H:%M UTC")],
+            ["GitHub",      @repository.github_url]
+           ].each do |label, val| %>
+          <tr style="border-bottom: 1px solid rgba(48,54,61,0.5);">
+            <td style="padding: 8px 0; color: var(--text-secondary); width: 100px; font-family: 'Space Mono', monospace; font-size: 11px;">
+              <%= label %>
+            </td>
+            <td style="padding: 8px 0;">
+              <% if label == "GitHub" %>
+                <%= link_to val, val, target: "_blank", rel: "noopener", style: "color: var(--accent-blue);" %>
+              <% else %>
+                <%= val %>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">◇ Topics</div>
+    </div>
+    <div class="panel-body">
+      <div class="topics-grid">
+        <% @repository.topics.each do |t| %>
+          <%= link_to t, repositories_path(topic: t), class: "topic-chip" %>
+        <% end %>
+        <% if @repository.topics.empty? %>
+          <span style="color: var(--text-secondary); font-size: 13px;">No topics</span>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Commit history -->
+<div class="panel">
+  <div class="panel-header">
+    <div class="panel-title">⊕ Commit Activity (last 52 weeks)</div>
+    <div class="panel-meta">1 bar = 1 week</div>
+  </div>
+  <div class="panel-body">
+    <% if @commit_history.any? %>
+      <% max_commits = @commit_history.map(&:commit_count).max.to_f %>
+      <div style="display: flex; align-items: flex-end; gap: 3px; height: 80px;">
+        <% @commit_history.reverse.each do |week| %>
+          <% pct = max_commits > 0 ? (week.commit_count / max_commits * 100).round : 2 %>
+          <div title="Week of <%= week.week_date.strftime('%b %d') %>: <%= week.commit_count %> commits"
+               style="flex: 1; height: <%= [pct, 2].max %>%; background: var(--accent-green); border-radius: 2px 2px 0 0; opacity: 0.7; cursor: pointer; transition: opacity 0.15s;"
+               onmouseover="this.style.opacity='1'"
+               onmouseout="this.style.opacity='0.7'">
+          </div>
+        <% end %>
+      </div>
+      <div style="display: flex; justify-content: space-between; margin-top: 6px; font-size: 10px; font-family: 'Space Mono', monospace; color: var(--text-secondary);">
+        <span><%= @commit_history.last&.week_date&.strftime("%b %d '%y") %></span>
+        <span>Total: <%= number_with_delimiter(@commit_history.sum(&:commit_count)) %> commits</span>
+        <span><%= @commit_history.first&.week_date&.strftime("%b %d '%y") %></span>
+      </div>
+    <% else %>
+      <div style="color: var(--text-secondary); font-size: 13px; text-align: center; padding: 24px 0;">
+        No commit data yet — will be fetched on next job run.
+      </div>
+    <% end %>
+  </div>
+</div>

@@ -1,0 +1,18 @@
+:concurrency: 5
+:queues:
+  - critical
+  - default
+  - low
+
+:schedule:
+  snapshot_fetch:
+    cron: "0 */6 * * *"
+    class: SnapshotFetchJob
+    queue: default
+    description: "Fetch top 100 repos from GitHub every 6 hours"
+
+  commit_activity:
+    cron: "*/30 * * * *"
+    class: CommitActivityJob
+    queue: default
+    description: "Update commit activity for top 10 repos every 30 minutes"

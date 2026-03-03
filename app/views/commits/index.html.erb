@@ -1,0 +1,107 @@
+<% content_for :title, "Commits — GitHub Trends" %>
+
+<div class="page-header">
+  <h1 class="page-title"><span class="accent">⊕</span> Commit Activity</h1>
+  <div style="font-family: 'Space Mono', monospace; font-size: 11px; color: var(--text-secondary);">
+    top 10 repos · live
+  </div>
+</div>
+
+<% if @snapshot.nil? %>
+  <div class="empty-state">
+    <div class="empty-icon">⊕</div>
+    <div class="empty-title">No commit data</div>
+    <div class="empty-desc">Fetch a snapshot and wait for CommitActivityJob to run.</div>
+  </div>
+<% else %>
+
+  <div class="stats-grid" style="grid-template-columns: repeat(2, 1fr); margin-bottom: 28px;">
+    <div class="stat-card" style="--card-accent: var(--accent-green);">
+      <div class="stat-label">
+        ⊕ commits this week
+        <span class="live-badge"><span class="live-dot"></span>live</span>
+      </div>
+      <div class="stat-value" style="color: var(--accent-green);"
+           id="total-commit-counter"
+           data-initial="<%= @total_this_week %>">
+        <%= number_with_delimiter(@total_this_week) %>
+      </div>
+      <div class="stat-delta delta-flat">across top 10 repos</div>
+    </div>
+
+    <div class="stat-card" style="--card-accent: var(--accent-blue);">
+      <div class="stat-label">📅 Week of</div>
+      <div class="stat-value" style="font-size: 18px;">
+        <%= Time.at(@current_week).strftime("%b %d, %Y") %>
+      </div>
+    </div>
+  </div>
+
+  <% @commit_data.each do |entry| %>
+    <% repo = entry[:repo] %>
+    <% weeks = entry[:weekly_commits] %>
+    <div class="panel" style="margin-bottom: 16px;">
+      <div class="panel-header">
+        <div class="panel-title">
+          <%= link_to repo.full_name, repository_path(repo),
+                style: "color: var(--accent-blue); text-decoration: none;" %>
+        </div>
+        <div class="panel-meta">
+          <% current = weeks.find { |ts, _| ts == @current_week }&.last || 0 %>
+          <span class="mono-stat" style="color: var(--accent-green);">
+            <%= number_with_delimiter(current) %> commits this week
+          </span>
+        </div>
+      </div>
+      <div class="panel-body">
+        <% if weeks.any? %>
+          <% max_w = weeks.map { |_, c| c }.max.to_f %>
+          <div style="display: flex; align-items: flex-end; gap: 4px; height: 60px;">
+            <% weeks.reverse.each do |ts, count| %>
+              <% pct = max_w > 0 ? (count / max_w * 100).round : 2 %>
+              <% is_current = ts == @current_week %>
+              <div title="<%= Time.at(ts).strftime('%b %d') %>: <%= count %> commits"
+                   style="flex: 1; height: <%= [pct, 2].max %>%;
+                          background: <%= is_current ? 'var(--accent-green)' : 'var(--accent-blue)' %>;
+                          border-radius: 2px 2px 0 0;
+                          opacity: <%= is_current ? '1' : '0.5' %>;
+                          cursor: pointer; transition: opacity 0.15s;"
+                   onmouseover="this.style.opacity='1'; this.title='<%= Time.at(ts).strftime('%b %d') %>: <%= count %> commits'"
+                   onmouseout="this.style.opacity='<%= is_current ? '1' : '0.5' %>'">
+              </div>
+            <% end %>
+          </div>
+          <div style="display: flex; justify-content: space-between; margin-top: 6px;
+                      font-size: 10px; font-family: 'Space Mono', monospace; color: var(--text-secondary);">
+            <span><%= weeks.any? ? Time.at(weeks.last.first).strftime("%b %d") : "" %></span>
+            <span>12-week window</span>
+            <span><%= weeks.any? ? Time.at(weeks.first.first).strftime("%b %d") : "" %></span>
+          </div>
+        <% else %>
+          <div style="color: var(--text-secondary); font-size: 13px; text-align: center; padding: 16px 0;">
+            No commit history fetched yet
+          </div>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+<% end %>
+
+<% content_for :scripts do %>
+<script>
+  const el = document.getElementById("total-commit-counter");
+  if (el) {
+    let total = parseInt(el.dataset.initial || "0");
+    const consumer = ActionCable.createConsumer();
+    consumer.subscriptions.create("CommitCounterChannel", {
+      received(data) {
+        total += data.count || 0;
+        el.textContent = total.toLocaleString("en-US");
+        el.style.color = "#ffffff";
+        setTimeout(() => { el.style.color = "#00FF9C"; }, 300);
+      }
+    });
+  }
+</script>
+<% end %>

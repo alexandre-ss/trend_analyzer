@@ -1,0 +1,81 @@
+<% content_for :title, "Repositories — GitHub Trends" %>
+
+<div class="page-header">
+  <h1 class="page-title"><span class="accent">⊞</span> Repositories</h1>
+  <%= render "shared/period_tabs" %>
+</div>
+
+<% if @snapshot.nil? %>
+  <div class="empty-state">
+    <div class="empty-icon">⊞</div>
+    <div class="empty-title">No repositories yet</div>
+    <div class="empty-desc">Fetch a snapshot to populate repositories.</div>
+  </div>
+<% else %>
+
+  <!-- Filters -->
+  <div style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
+    <%= link_to "All languages", repositories_path(period: selected_period),
+          style: "padding: 5px 12px; border-radius: 5px; font-size: 12px; font-family: 'Space Mono', monospace; text-decoration: none; border: 1px solid var(--border); color: #{params[:language].blank? ? 'var(--accent-green)' : 'var(--text-secondary)'}; background: #{params[:language].blank? ? 'rgba(0,255,156,0.1)' : 'var(--bg-tertiary)'};" %>
+
+    <% @languages.each do |lang| %>
+      <%= link_to lang, repositories_path(language: lang, period: selected_period),
+            style: "padding: 5px 12px; border-radius: 5px; font-size: 12px; font-family: 'Space Mono', monospace; text-decoration: none; border: 1px solid var(--border); color: #{params[:language] == lang ? Repository::LANGUAGE_COLORS[lang] || 'var(--accent-green)' : 'var(--text-secondary)'}; background: #{params[:language] == lang ? 'rgba(88,166,255,0.1)' : 'var(--bg-tertiary)'};" %>
+    <% end %>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">
+        <% if params[:language] %>
+          <%= params[:language] %> repos
+        <% elsif params[:topic] %>
+          Topic: <%= params[:topic] %>
+        <% else %>
+          All Repositories
+        <% end %>
+      </div>
+      <div class="panel-meta"><%= @repositories.count %> repos</div>
+    </div>
+
+    <table class="repos-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Repository</th>
+          <th>Description</th>
+          <th>⭐ Stars</th>
+          <th>🍴 Forks</th>
+          <th>Language</th>
+          <th>Topics</th>
+          <th>Pushed</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @repositories.each_with_index do |repo, i| %>
+          <tr>
+            <td class="repo-rank"><%= "%02d" % (i + 1) %></td>
+            <td><%= link_to repo.full_name, repository_path(repo), class: "repo-link" %></td>
+            <td><div class="repo-desc"><%= repo.description %></div></td>
+            <td><span class="mono-stat">⭐ <%= number_with_delimiter(repo.stars_count) %></span></td>
+            <td><span class="mono-stat">🍴 <%= number_with_delimiter(repo.forks_count) %></span></td>
+            <td>
+              <% if repo.primary_language %>
+                <span class="lang-badge"
+                      style="background: <%= Repository::LANGUAGE_COLORS[repo.primary_language] || '#8B949E' %>22; color: <%= Repository::LANGUAGE_COLORS[repo.primary_language] || '#8B949E' %>">
+                  <%= repo.primary_language %>
+                </span>
+              <% end %>
+            </td>
+            <td>
+              <% repo.topics.first(3).each do |t| %>
+                <%= link_to t, repositories_path(topic: t, period: selected_period), class: "topic-tag" %>
+              <% end %>
+            </td>
+            <td><span class="mono-stat" style="color: var(--text-secondary)"><%= repo.pushed_at&.strftime("%b %d") %></span></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>

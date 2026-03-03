@@ -1,0 +1,69 @@
+<% content_for :title, "Languages — GitHub Trends" %>
+
+<div class="page-header">
+  <h1 class="page-title"><span class="accent">◎</span> Languages</h1>
+  <%= render "shared/period_tabs" %>
+</div>
+
+<% if @snapshot.nil? || @language_stats.empty? %>
+  <div class="empty-state">
+    <div class="empty-icon">◎</div>
+    <div class="empty-title">No language data</div>
+    <div class="empty-desc">Fetch a snapshot first.</div>
+  </div>
+<% else %>
+
+  <div class="stats-grid" style="grid-template-columns: repeat(3, 1fr); margin-bottom: 28px;">
+    <div class="stat-card" style="--card-accent: var(--accent-blue);">
+      <div class="stat-label">◎ Languages detected</div>
+      <div class="stat-value"><%= @language_stats.count %></div>
+    </div>
+    <div class="stat-card" style="--card-accent: var(--accent-yellow);">
+      <div class="stat-label">👑 Top language</div>
+      <div class="stat-value" style="font-size: 20px;"><%= @language_stats.first&.name %></div>
+      <div class="stat-delta delta-flat"><%= @language_stats.first&.repo_count %> repos</div>
+    </div>
+    <div class="stat-card" style="--card-accent: var(--accent-purple);">
+      <div class="stat-label">⭐ Most starred language</div>
+      <% top_stars_lang = @language_stats.max_by(&:total_stars) %>
+      <div class="stat-value" style="font-size: 20px;"><%= top_stars_lang&.name %></div>
+      <div class="stat-delta delta-flat"><%= number_to_human(top_stars_lang&.total_stars.to_i) %> stars</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">Language Distribution</div>
+      <div class="panel-meta">by repo count in top 100</div>
+    </div>
+    <div class="panel-body">
+      <div class="lang-list">
+        <% @language_stats.each do |ls| %>
+          <div class="lang-item">
+            <div class="lang-meta">
+              <div class="lang-name">
+                <div class="lang-dot" style="background: <%= Repository::LANGUAGE_COLORS[ls.name] || '#8B949E' %>"></div>
+                <%= link_to ls.name, repositories_path(language: ls.name, period: selected_period),
+                      style: "color: var(--text-primary); text-decoration: none; font-weight: 500;" %>
+              </div>
+              <div class="lang-stats" style="display: flex; gap: 20px;">
+                <span><%= ls.repo_count %> repos</span>
+                <span><%= ls.percentage %>%</span>
+                <span>⭐ <%= number_to_human(ls.total_stars, precision: 2) %></span>
+                <span>avg ⭐ <%= number_to_human(ls.avg_stars, precision: 2) %></span>
+              </div>
+            </div>
+            <div class="lang-bar-track" style="height: 6px;">
+              <div class="lang-bar-fill"
+                   style="width: <%= @max_repo_count > 0 ? (ls.repo_count / @max_repo_count * 100).round : 0 %>%;
+                          background: <%= Repository::LANGUAGE_COLORS[ls.name] || '#8B949E' %>;
+                          opacity: 0.8;">
+              </div>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  </div>
+
+<% end %>
