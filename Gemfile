@@ -12,7 +12,7 @@ gem "importmap-rails"
 gem "sprockets-rails"
 
 # Background Jobs
-gem "sidekiq", "~> 8.0"
+gem "sidekiq", "~> 8.1"
 gem "sidekiq-cron"
 
 # GitHub API
